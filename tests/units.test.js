@@ -41,7 +41,7 @@ test('no message has a US quantity typed into it, so metric users never see one'
   const seen = [];
   for (const f of F.forms.list) for (const e of f.examples) {
     const r = f.calc(F.forms.toInput(f, F.forms.start(f, e)));
-    seen.push(...r.warnings.map((w) => w.text));
+    seen.push(...r.warnings.map((w) => w.text), e.note, e.name);
   }
   const extra = [
     F.primary.calc({ shape: 'sandwich', gurney: 1000, weightMode: 'weights', Wact: 1, Wc1: 1, Wc2: 9, fragMode: 'own', ownWf: 1, Rf: 5 }),

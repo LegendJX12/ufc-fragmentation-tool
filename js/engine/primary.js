@@ -72,7 +72,7 @@
     const { shape, gurney, di, tc, L, rhoE, rhoC } = input;
     const steps = [];
     const warnings = [];
-    const step = (ref, title, formula, sub, result) => steps.push({ ref, title, formula, sub, result });
+    const step = (ref, title, formula, sub, result, given = '') => steps.push({ ref, title, formula, given, sub, result });
     const warn = (level, text) => warnings.push({ level, text });
     const values = {};
 
@@ -130,10 +130,10 @@
       const factor = sqrt(SPEED[kind](r, a));
       values.vo = gurney * factor;
       step(shape === 'cylinder' ? 'Eq. 2-32' : 'Table 2-6', shape === 'hollow' ? 'Initial speed, upper limit (as a solid cylinder)' : 'Initial speed', FORMULA[kind],
-        `W/W_{c} = ${show(r)}${shape === 'cored' ? `, a = ${show(a)}` : ''};  ${show(gurney)} × ${show(factor)}`, `${show(values.vo)} ft/s`);
+        `${show(gurney)} × ${show(factor)}`, `${show(values.vo)} ft/s`, `W/W_{c} = ${show(r)}${shape === 'cored' ? `, a = ${show(a)}` : ''}`);
       if (shape === 'hollow') {
         values.voLow = gurney * sqrt(SPEED.plate(r));
-        step('Table 2-6', 'Initial speed, lower limit (as a single plate)', FORMULA.plate, `W/W_{c} = ${show(r)};  ${show(gurney)} × ${show(sqrt(SPEED.plate(r)))}`, `${show(values.voLow)} ft/s`);
+        step('Table 2-6', 'Initial speed, lower limit (as a single plate)', FORMULA.plate, `${show(gurney)} × ${show(sqrt(SPEED.plate(r)))}`, `${show(values.voLow)} ft/s`, `W/W_{c} = ${show(r)}`);
         warn('note', 'The guide has no speed formula for a hollow charge, only an upper and a lower limit. The upper limit is used.');
       }
       if (shape === 'cored') {

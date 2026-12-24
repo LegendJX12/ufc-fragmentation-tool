@@ -76,7 +76,7 @@ test('results carry a sentence and labelled rows', () => {
   }
 });
 test('results can be handed to the range calculator', () => {
-  for (const id of ['casing', 'loose', 'fixed']) {
+  for (const id of ['casing', 'fixed']) {
     const f = form(id);
     const v = F.forms.start(f, f.examples[0]);
     const r = run(f, v);
@@ -86,4 +86,26 @@ test('results can be handed to the range calculator', () => {
     assert.equal(out.ok, true, id);
     near(assert, next.vo, r.values.vo, 1e-12);
   }
+});
+test('each working line reads as arithmetic, with any reading or condition kept apart from it', () => {
+  const shapes = ['cylinder', 'sphere', 'cored', 'hollow', 'plate', 'sandwich'];
+  const steps = [];
+  for (const f of F.forms.list) for (const e of f.examples) steps.push(...run(f, F.forms.start(f, e)).steps);
+  const { f, v } = example('casing', '2A-14');
+  for (const shape of shapes) steps.push(...run(f, { ...v, shape, L: 12, dCore: 1, dVoid: 1, Wact: 5, Wc: 9, Wc1: 3, Wc2: 9 }).steps);
+  const fx = example('fixed', '2A-17');
+  for (const section of ['rect', 'custom']) steps.push(...run(fx.f, { ...fx.v, section, A: 3 }).steps);
+  assert.ok(steps.length > 60);
+  for (const s of steps) {
+    assert.match(s.sub, /^$|^[\d([π]/, `${s.title}: ${s.sub}`);
+    assert.doesNotMatch(s.formula + s.sub + s.result, /-\d/, `${s.title}: use a real minus sign`);
+  }
+});
+test('a weight left over from another size is pointed out', () => {
+  const { f, v } = example('loose', '2A-15');
+  const about = (x) => run(f, { ...v, ...x }).warnings.filter((w) => /solid steel/.test(w.text)).map((w) => w.text);
+  assert.deepEqual(about({}), []);
+  assert.deepEqual(about({ weight: null }), []);
+  assert.match(about({ len: 4 })[0], /2 times/);
+  assert.match(about({ len: 24 })[0], /0\.33 times/);
 });

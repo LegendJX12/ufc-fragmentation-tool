@@ -17,7 +17,7 @@
     impulse: ['psi-ms', 'kPa-ms', PSI],
     densityIn: ['lb/in³', 'kg/m³', PER_IN3],
     densityFt: ['lb/ft³', 'kg/m³', PER_IN3 / 1728],
-    airDensity: ['lb-ms²/in⁴', 'kg/m³', PER_IN3 * 32.2 * 12e-6],
+    airDensity: ['lb-ms^{2}/in^{4}', 'kg/m³', PER_IN3 * 32.2 * 12e-6],
     area: ['in²', 'mm²', 645.16],
     toughness: ['in-lb/in³', 'MPa', PSI / 1000],
     mottA: ['oz^{1/2} in^{−3/2}', 'oz^{1/2} in^{−3/2}', 1],

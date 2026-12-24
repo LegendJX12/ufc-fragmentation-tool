@@ -126,7 +126,7 @@
     const { W, R, A, H, X, CD, beta, weight, ao, po, rho } = flat;
     const steps = [];
     const warnings = [];
-    const step = (ref, title, formula, sub, result) => steps.push({ ref, title, formula, sub, result });
+    const step = (ref, title, formula, sub, result, given = '') => steps.push({ ref, title, formula, given, sub, result });
     const M = massOf(weight);
     const values = { Re, n: R / Re, M, A, CD };
     chargeFacts(flat, Re, steps, warnings);
@@ -170,10 +170,10 @@
       Object.assign(values, { Z, pso: sp, is, ir, K, xAxis, yAxis, vCeiling });
       step('Geometry', 'Distance in charge radii', 'R / R_{e}', `${show(R)} / ${show(Re)}`, `${show(values.n)}, so “far” from the charge`);
       step('Geometry', 'Scaled distance', 'Z = R / W^{1/3}', `${show(R)} / ${show(W)}^{1/3}`, `${show(Z)} ft/lb^{1/3}`);
-      step('Figure 2-7', 'Peak incident pressure', 'P_{so}', `at Z = ${show(Z)}`, `${show(sp)} psi`);
+      step('Figure 2-7', 'Peak incident pressure', 'P_{so}', '', `${show(sp)} psi`, `at Z = ${show(Z)}`);
       step('Figure 2-7', 'Incident impulse', 'i_{s} = (i_{s}/W^{1/3}) W^{1/3}', `${show(si)} × ${show(W)}^{1/3}`, `${show(is)} psi-ms`);
       massStep();
-      step('2-18.2', 'Reflection constant', 'K = 4 on the ground or a surface, 2 in the air', input.ground ? 'on a surface' : 'in the air', String(K));
+      step('2-18.2', 'Reflection constant', 'K', '', String(K), input.ground ? 'on the ground or another surface' : 'in the air, away from surfaces');
       step('Figure 2-248', 'Pressure axis', 'P_{so} / p_{o}', `${show(sp)} / ${show(po)}`, show(yAxis));
       step('Figure 2-248', 'Impulse axis', '12C_{D}i_{s}a_{o} / [10^{3}P_{so}(KH + X)]', `12 × ${show(CD)} × ${show(is)} × ${show(ao)} / [1000 × ${show(sp)} × (${K} × ${show(H)} + ${show(X)})]`, show(xAxis));
       if (read) farSpeed(); else if (yAxis > 5 || xAxis < 0.2) ceilingSpeed(); else {
@@ -191,8 +191,8 @@
       function farSpeed() {
         const vo = (read.v * 1e6 * po * A * span) / (144 * M * ao);
         Object.assign(values, { regime: 'far', vbar: read.v, vo });
-        step('Figure 2-248', 'Read from the chart', '144Mv_{o}a_{o} / [10^{6}p_{o}A(KH + X)]', `at (${show(xAxis)}, ${show(yAxis)})`, show(read.v));
-        step('Figure 2-248', 'Speed of the object', 'v_{o} = value × 10^{6}p_{o}A(KH + X) / 144Ma_{o}', `${show(read.v)} × 10⁶ × ${show(po)} × ${show(A)} × ${show(span)} / (144 × ${show(M)} × ${show(ao)})`, `${show(vo)} ft/s`);
+        step('Figure 2-248', 'Read from the chart', '144Mv_{o}a_{o} / [10^{6}p_{o}A(KH + X)]', '', show(read.v), `at ${show(xAxis)} across, ${show(yAxis)} up`);
+        step('Figure 2-248', 'Speed of the object', 'v_{o} = value × 10^{6}p_{o}A(KH + X) / 144Ma_{o}', `${show(read.v)} × 10^{6} × ${show(po)} × ${show(A)} × ${show(span)} / (144 × ${show(M)} × ${show(ao)})`, `${show(vo)} ft/s`);
         warnings.push({ level: 'conflict', text: `The note on Figure 2-248 divides by the blast pressure P_{so}, but Example 2A-16 divides by air pressure p_{o}. This tool follows the example. The note’s version would give ${q('speed', vo * yAxis)}, which can need more impulse than the blast delivers.` });
         if (read.beyond) warnings.push({ level: 'limit', text: 'This point is past the end of a printed curve in Figure 2-248, so the reading carries on the trend of the curves below it. The guide does the same in Example 2A-16. Allow about 15% on the speed.' });
         if (vo > vCeiling) warnings.push({ level: 'limit', text: `Figure 2-248 gives more speed here than the full reflected impulse could (${q('speed', vCeiling)}). It tends to read high for wide objects. This tool keeps the guide’s value, which is on the safe side.` });
@@ -226,7 +226,7 @@
     const { T, rhof, support, section, b, h, L } = input;
     const steps = [];
     const warnings = [];
-    const step = (ref, title, formula, sub, result) => steps.push({ ref, title, formula, sub, result });
+    const step = (ref, title, formula, sub, result, given = '') => steps.push({ ref, title, formula, given, sub, result });
     const values = {};
     let i = input.i;
     if (fromCharge) {
@@ -252,11 +252,11 @@
     const vo = speedAt(i);
     Object.assign(values, { i, A, rhoMass, term, threshold, vo, breaksFree: term > threshold, volume: A * L, weight: (A * L * rhof) / 1728 });
 
-    step('Geometry', 'Cross-section area', section === 'round' ? 'A = πb^{2} / 4' : section === 'rect' ? 'A = b × depth' : 'A', section === 'round' ? `π × ${show(b)}² / 4` : section === 'rect' ? `${show(b)} × ${show(h)}` : 'entered', `${show(A)} in²`);
-    step('Geometry', 'Mass density', 'ρ_{f} = weight density / (1728 × 32.2 × 12 × 10^{−6})', `${show(rhof)} / 0.6677`, `${show(rhoMass)} lb-ms²/in⁴`);
+    step('Geometry', 'Cross-section area', section === 'round' ? 'A = πb^{2} / 4' : section === 'rect' ? 'A = b × depth' : 'A', section === 'round' ? `π × ${show(b)}² / 4` : section === 'rect' ? `${show(b)} × ${show(h)}` : '', `${show(A)} in²`, section === 'custom' ? 'as entered' : '');
+    step('Geometry', 'Mass density', 'ρ_{f} = weight density / (1728 × 32.2 × 12 × 10^{−6})', `${show(rhof)} / 0.6677`, `${show(rhoMass)} lb-ms²/in^{4}`);
     step('Eq. 2-67', 'Break-away term', '(ib_{f} / A[ρ_{f}T]^{1/2}) [2L_{f}/b_{f}]^{0.3}', `${show(i)} × ${show(b)} / (${show(A)} × [${show(rhoMass)} × ${show(T)}]^{1/2}) × [2 × ${show(L)}/${show(b)}]^{0.3}`, `${show(term)}; breaks free above ${show(threshold)}`);
-    step('Eq. 2-66', 'Speed after breaking free', `v_{o} = (1000/12)[T/ρ_{f}]^{1/2} (C_{1} + C_{2} × term),  C_{1} = ${C1}, C_{2} = ${C2}`,
-      `83.33 × [${show(T)}/${show(rhoMass)}]^{1/2} × (${C1} + ${C2} × ${show(term)})`, vo > 0 ? `${show(vo)} ft/s` : '0: the object stays attached');
+    step('Eq. 2-66', 'Speed after breaking free', `v_{o} = (1000/12)[T/ρ_{f}]^{1/2} (C_{1} + C_{2} × term)`,
+      `83.33 × [${show(T)}/${show(rhoMass)}]^{1/2} × (${show(C1)} + ${show(C2)} × ${show(term)})`, vo > 0 ? `${show(vo)} ft/s` : '0: the object stays attached', `C_{1} = ${show(C1)}, C_{2} = ${show(C2)}`);
 
     if (values.iChart) {
       values.voChart = speedAt(values.iChart);

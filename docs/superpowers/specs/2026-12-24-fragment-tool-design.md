@@ -32,6 +32,8 @@ A wrong number with no warning, or a chart value read silently outside the print
 | Eq. 2-59 with 2-60 | Shape factor beta is applied twice | Follow the guide. Warn, and show the speed with beta applied once |
 | Table 2-6, unequal sandwich plates | Printed W_c2*g breaks energy balance, which needs W_c2*g^2 | Use g^2 (higher speed for the lighter plate). Show the printed-formula value |
 | Eq. 2-55 | Prints (n - 0.2); Figure 2-244 uses (n - 0.25), which gives its printed 0.845 and 1.00 | Use the Figure 2-244 values |
+| Just beyond 20 charge radii | Figure 2-248 stops at P_so/p_o = 5, so blast pressures above that have no curve | Use the full reflected impulse (Eq. 2-58). Flagged as this tool's own rule |
+| Figure 2-248, wide objects | The chart can give more speed than the full reflected impulse could | Keep the guide's value and warn |
 | Example 2A-14 TNT density | Example 0.0558, Table 2-5 0.0588 lb/in3 | Default to Table 2-5. The loaded example uses its own value |
 
 ## Approaches considered

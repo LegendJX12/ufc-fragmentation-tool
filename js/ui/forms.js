@@ -1,7 +1,7 @@
 // What each calculator asks for, and how its results are worded. No page code here, so Node can test it.
 (function (Frag) {
   'use strict';
-  const { checker } = Frag.numeric;
+  const { checker, q } = Frag.numeric;
   const { explosives, drag, steels } = Frag.tables;
   const { PI } = Math;
   const STEEL = 490; // lb/ft3
@@ -80,9 +80,9 @@
     ],
     examples: [
       { name: 'Example 2A-14: TNT in a steel sphere', values: { shape: 'sphere', weightMode: 'dimensions', explosive: 'TNT', di: 6, tc: 0.25, rhoE: 0.0558, rhoC: 0.283, fragMode: 'own', ownWf: 2, Rf: 35 },
-        note: 'The guide gets 5,440 ft/s because it rounds its chart reading. It also uses a TNT density of 0.0558 lb/in³, where its own Table 2-5 gives 0.0588.' },
+        note: `The guide gets ${q('speed', 5440)} because it rounds its chart reading. It also uses a TNT density of ${q('densityIn', 0.0558)}, where its own Table 2-5 gives ${q('densityIn', 0.0588)}.` },
       { name: 'Example 2A-13: Composition B in a steel cylinder', values: { shape: 'cylinder', weightMode: 'weights', explosive: 'Composition B', motB: 0.22, di: 12, tc: 0.5, Wc: 65, Wact: 82, fragMode: 'confidence', CL: 0.95, Rf: 35 },
-        note: 'The guide only finds the fragment weights here. The 82 lb charge (what fits this casing) and the 35 ft distance are added so there is a speed to show.' },
+        note: `The guide only finds the fragment weights here, ${q('ounce', 0.78)} for the design fragment. The ${q('pound', 82)} charge (what fits this casing) and the ${q('foot', 35)} distance are added so there is a speed to show.` },
     ],
     base: { shape: 'cylinder', fluid: false, weightMode: 'dimensions', di: 12, tc: 0.5, L: 12, dCore: null, dVoid: null, rhoC: 0.283, Wc: null, Wci: 0, Wa: null, Wc1: null, Wc2: null, explosive: 'TNT', gurney: 8000, motB: 0.312, motA: 0.302, rhoE: 0.0588, Wact: null, fragMode: 'confidence', CL: 0.95, ownWf: 1, Rf: 35 },
     calc: (input) => Frag.primary.calc({ ...input, fragMode: input.fragMode || 'own', weightMode: input.weightMode || 'weights' }),
@@ -116,7 +116,7 @@
       if (input.Rf > 0) {
         const own = [];
         for (let i = 0; i <= 60; i++) { const w = 0.1 * 1000 ** (i / 60); own.push([Math.exp((-0.004 * input.Rf) / Math.cbrt(w)), w]); }
-        out.push({ figure: 'Figure 2-243', title: 'Loss of speed with distance', x: { label: 'Speed on impact / initial speed', domain: [0.3, 1] }, y: { label: 'Fragment weight, oz', domain: [0.1, 100], log: true }, readX: true,
+        out.push({ figure: 'Figure 2-243', title: 'Loss of speed with distance', x: { label: 'Speed on impact / initial speed', domain: [0.3, 1] }, y: { label: 'Fragment weight, oz', domain: [0.1, 100], log: true },
           curves: [...Frag.charts.f2_243.filter((c) => c.distance !== input.Rf).map((c) => ({ points: c.points, label: `${c.distance} ft` })), { points: own, label: `${Frag.units.format(input.Rf)} ft`, focus: true }], point: [x.vs / x.vo, x.Wf] });
       }
       return out;
@@ -170,8 +170,8 @@
     ],
     examples: [
       { name: 'Example 2A-15: tool holder close to the charge', values: {},
-        note: 'The guide gets 95 ft/s and 230 ft from Figure 2-250. This tool uses the guide’s equations, which give a higher speed. Both are explained below.' },
-      { name: 'Example 2A-16: tool holder far from the charge', values: { R: 10 }, note: 'The guide gets 5.43 ft/s.' },
+        note: `The guide gets ${q('speed', 95)} and ${q('foot', 230)} from Figure 2-250. This tool uses the guide’s equations, which give a higher speed. Both are explained below.` },
+      { name: 'Example 2A-16: tool holder far from the charge', values: { R: 10 }, note: `The guide gets ${q('speed', 5.43)}, from rounded chart readings.` },
     ],
     base: { ...CHARGE, kind: 'rodSide', r: 1, len: 8, s: 2, b: 2, h: 1, A: null, H: null, X: 0, Rt: null, CD: null, face: 'flat', weight: 7.13, ground: true, ...AIR },
     calc(input) {
@@ -185,7 +185,8 @@
         object = { A: input.A, H: input.H, X: input.X, Rt: input.Rt, CD: input.CD, beta: { flat: 1, cylinder: PI / 4, sphere: 2 / 3 }[input.face] };
       } else object = Frag.secondary.object(kind, input);
       const estimated = kind !== 'custom' && input.weight === null;
-      const weight = estimated ? (object.volume * STEEL) / 1728 : input.weight;
+      const asSteel = (object.volume * STEEL) / 1728;
+      const weight = estimated ? asSteel : input.weight;
       if (c.errors.length) {
         // report charge and air problems at the same time as object problems
         const rest = Frag.secondary.loose({ ...input, object: { A: 1, H: 1, X: 0, Rt: 1, CD: 1, beta: 1, weight: estimated ? 1 : weight } });
@@ -195,6 +196,8 @@
       const r = Frag.secondary.loose({ ...input, object: { ...object, weight } });
       if (r.ok) {
         r.values.weight = weight;
+        const times = weight / asSteel;
+        if (times > 1.2 || times < 0.8) r.warnings.push({ level: 'note', text: `The weight entered is ${Number(times.toPrecision(2))} times what this shape and size would weigh in solid steel. Check that the weight and the size belong to the same object.` });
         if (estimated) r.steps.unshift({ ref: 'Geometry', title: 'Object weight, as solid steel', formula: 'W_{t} = volume × 490 / 1728', sub: `${Frag.numeric.show(object.volume)} × 490 / 1728`, result: `${Frag.numeric.show(weight)} lb` });
       }
       return r;
@@ -225,7 +228,6 @@
       }
       return out;
     },
-    toRange: ({ values: x }) => ({ vo: x.vo, weight: x.weight, dragShape: OTHER, CD: x.CD, A: x.A }),
   };
 
   function impulseChart(x, input) {
@@ -261,7 +263,7 @@
         ...chargeFields(fromCharge),
       ] },
     ],
-    examples: [{ name: 'Example 2A-17: tool holder held at one end', values: {}, note: 'The guide gets 8.6 ft/s from Eq. 2-66.' }],
+    examples: [{ name: 'Example 2A-17: tool holder held at one end', values: {}, note: `The guide gets ${q('speed', 8.6)}.` }],
     base: { support: 'cantilever', section: 'round', b: 2, h: 2, A: null, L: 8, material: 'ASTM A 36', T: 12000, rhof: STEEL, impulseMode: 'enter', i: 1667, ...CHARGE },
     calc: (input) => Frag.secondary.fixed(input),
     headline: (r, v, fmt) => (r.values.breaksFree
@@ -302,7 +304,7 @@
       ] },
       { title: 'Air', folded: true, fields: airFields.filter((f) => f.key !== 'po') },
     ],
-    examples: [{ name: 'Example 2A-15, steps 7 and 8: tool holder at 95 ft/s', values: {}, note: 'The guide gets 230 ft.' }],
+    examples: [{ name: 'Example 2A-15, steps 7 and 8: tool holder', values: {}, note: `The guide gets ${q('foot', 230)}.` }],
     base: { vo: 95, weight: 7.13, A: 16, dragShape: drag[0].shape, CD: 1.2, ao: AIR.ao, rho: AIR.rho },
     calc: (input) => Frag.range.calc(input),
     headline: (r, v, fmt) => `It can travel up to ${fmt.num('foot', r.values.R)}.`,
@@ -314,7 +316,6 @@
     ),
     charts: ({ values: x }) => list2(
       x.Y !== null && { figure: 'Figure 2-252', title: 'Range chart', x: { label: '12ρ_{o}C_{D}A_{D}v_{o}^{2} / Mg', domain: [0.01, 1000], log: true }, y: { label: '12ρ_{o}C_{D}A_{D}R / M', domain: [0.01, 10], log: true }, curves: [{ points: Frag.charts.f2_252, label: 'Range', focus: true }], point: [x.X, x.Y] },
-      { figure: 'Eq. 2-70 to 2-73', title: 'Path of the farthest throw', dims: ['foot', 'foot'], x: { label: 'Distance', domain: [0, x.Rcheck * 1.05] }, y: { label: 'Height', domain: [0, Math.max(...x.path.map((p) => p[1])) * 1.15] }, curves: [{ points: x.path, label: 'Path', focus: true }], point: [x.Rcheck, 0] },
     ),
   };
 

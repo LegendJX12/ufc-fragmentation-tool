@@ -56,8 +56,11 @@
   function show(x) {
     if (x === 0) return '0';
     const a = Math.abs(x);
-    if (a >= 1e7 || a < 1e-4) return x.toExponential(3);
-    return Number(x.toPrecision(4)).toLocaleString('en-US', { maximumFractionDigits: 8 });
+    if (a >= 1e7 || a < 1e-4) {
+      const [m, e] = x.toExponential(3).split('e');
+      return `${m.replace('-', '−')} × 10^{${String(Number(e)).replace('-', '−')}}`;
+    }
+    return Number(x.toPrecision(4)).toLocaleString('en-US', { maximumFractionDigits: 8 }).replace('-', '−');
   }
 
   // A quantity inside a message. The page fills it in with the person's units (see units.js).
