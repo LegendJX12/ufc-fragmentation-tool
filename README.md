@@ -56,6 +56,8 @@ The tests recalculate the guide's worked examples.
 
 Small differences come from the guide rounding its chart readings.
 
+To learn the method, open [Fragment calculations by hand](docs/fragment-calculations-by-hand.docx). This Word document works through all five examples step by step and compares each result with this tool. On its GitHub page, click the download button to open it in Word.
+
 ## Where the guide disagrees with itself
 
 | Place | Problem | What this tool does |
