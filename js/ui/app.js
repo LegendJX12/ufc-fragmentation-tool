@@ -188,7 +188,14 @@
     const c = current();
     const { v } = c;
     const input = forms.toInput(f, v);
-    const r = f.calc(input);
+    let r;
+    try { r = f.calc(input); } catch (e) {
+      // Never leave an old result on the sheet
+      console.error(e);
+      showFieldErrors([], f);
+      $('results').replaceChildren(el('div', { class: 'problems' }, el('h2', {}, 'These values could not be calculated'), el('p', {}, 'Check each value and its unit. One of them is probably far too large or too small.')));
+      return;
+    }
     showFieldErrors(r.ok ? [] : r.errors, f);
     const box = $('results');
     const width = box.clientWidth;

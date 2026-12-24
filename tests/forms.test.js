@@ -109,3 +109,36 @@ test('a weight left over from another size is pointed out', () => {
   assert.match(about({ len: 4 })[0], /2 times/);
   assert.match(about({ len: 24 })[0], /0\.33 times/);
 });
+test('extreme values never crash a calculator or give a result that is not a number', () => {
+  let seed = 7;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const found = new Set();
+  let answered = 0;
+  for (let n = 0; n < 1500; n++) {
+    const f = F.forms.list[n % 4];
+    let v = F.forms.start(f, f.examples[0]);
+    for (const x of f.groups.flatMap((g) => g.fields)) {
+      if (x.options) v = F.forms.set(f, v, x.key, x.options[Math.floor(random() * x.options.length)].value);
+      else if (x.type === 'check') v[x.key] = random() < 0.5;
+    }
+    const wide = n % 8 < 4 ? 2 : 8; // everyday slips, then absurd values
+    for (const x of f.groups.flatMap((g) => g.fields)) if (x.type === 'number' && random() < 0.6) v[x.key] = x.key === 'CL' ? random() : (v[x.key] || 1) * 10 ** ((random() - 0.5) * wide);
+    const what = () => `${f.id} ${JSON.stringify(F.forms.toInput(f, v))}`;
+    let r;
+    try { r = run(f, v); } catch (e) { found.add(`${f.id} crashed: ${e.message} ${what()}`); continue; }
+    if (!r.ok) continue;
+    answered++;
+    for (const [k, x] of Object.entries(r.values)) if (typeof x === 'number' && !Number.isFinite(x)) found.add(`${f.id}.${k} = ${x} ${what()}`);
+    if (f.id !== 'fixed' && !(f.rows(r, v)[0].value >= 0)) found.add(`${f.id}: first result missing ${what()}`);
+    for (const s of r.steps) if (/NaN|undefined|null|Infinity/.test(s.sub + s.result + (s.given || ''))) found.add(`${f.id} step ${s.title}: ${s.sub} = ${s.result}`);
+  }
+  assert.ok(answered > 600, `only ${answered} gave an answer`);
+  assert.deepEqual([...found].slice(0, 6), []);
+});
+test('the core weight is asked for when only weights are known, so the guide’s speed reduction can be mentioned', () => {
+  const { f, v } = example('casing', '2A-14');
+  const s = { ...F.forms.set(f, v, 'shape', 'cored'), weightMode: 'weights', Wact: 2, Wc: 5, dCore: 5, Wco: 30 };
+  assert.ok(F.forms.visible(f, s).some((x) => x.key === 'Wco'));
+  assert.ok(run(f, s).warnings.some((w) => /core/i.test(w.text)));
+  assert.equal(run(f, { ...s, Wco: null }).ok, true);
+});

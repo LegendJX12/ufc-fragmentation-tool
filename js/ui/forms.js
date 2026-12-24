@@ -55,6 +55,7 @@
         num('tc', 'Casing thickness', 'inch', { sym: 't_{c}', showIf: needsCasing }),
         num('L', 'Length', 'inch', { sym: 'L', showIf: (v) => (dims(v) && v.shape !== 'sphere') || liquid(v) }),
         num('dCore', 'Core diameter', 'inch', { sym: 'd_{co}', showIf: (v) => v.shape === 'cored' }),
+        num('Wco', 'Core weight', 'pound', { showIf: (v) => v.shape === 'cored' && !dims(v), optional: () => true, hint: 'Used to tell you when the guide allows a lower speed.' }),
         num('dVoid', 'Diameter of the hollow', 'inch', { showIf: (v) => v.shape === 'hollow' && dims(v) }),
         num('rhoC', 'Casing density', 'densityIn', { sym: 'ρ_{c}', showIf: (v) => dims(v) || liquid(v), hint: 'Mild steel is 0.283 lb/in³ (7,830 kg/m³).' }),
         num('Wc', (v) => (liquid(v) ? 'Outer casing weight' : v.shape === 'plate' ? 'Plate weight' : 'Casing weight'), 'pound', { sym: (v) => (liquid(v) ? 'W_{CO}' : 'W_{c}'), showIf: (v) => !dims(v) && v.shape !== 'sandwich' }),
@@ -84,7 +85,7 @@
       { name: 'Example 2A-13: Composition B in a steel cylinder', values: { shape: 'cylinder', weightMode: 'weights', explosive: 'Composition B', motB: 0.22, di: 12, tc: 0.5, Wc: 65, Wact: 82, fragMode: 'confidence', CL: 0.95, Rf: 35 },
         note: `The guide only finds the fragment weights here, ${q('ounce', 0.78)} for the design fragment. The ${q('pound', 82)} charge (what fits this casing) and the ${q('foot', 35)} distance are added so there is a speed to show.` },
     ],
-    base: { shape: 'cylinder', fluid: false, weightMode: 'dimensions', di: 12, tc: 0.5, L: 12, dCore: null, dVoid: null, rhoC: 0.283, Wc: null, Wci: 0, Wa: null, Wc1: null, Wc2: null, explosive: 'TNT', gurney: 8000, motB: 0.312, motA: 0.302, rhoE: 0.0588, Wact: null, fragMode: 'confidence', CL: 0.95, ownWf: 1, Rf: 35 },
+    base: { shape: 'cylinder', fluid: false, weightMode: 'dimensions', di: 12, tc: 0.5, L: 12, dCore: null, Wco: null, dVoid: null, rhoC: 0.283, Wc: null, Wci: 0, Wa: null, Wc1: null, Wc2: null, explosive: 'TNT', gurney: 8000, motB: 0.312, motA: 0.302, rhoE: 0.0588, Wact: null, fragMode: 'confidence', CL: 0.95, ownWf: 1, Rf: 35 },
     calc: (input) => Frag.primary.calc({ ...input, fragMode: input.fragMode || 'own', weightMode: input.weightMode || 'weights' }),
     headline: (r, v, fmt) => `A ${fmt.num('ounce', r.values.Wf)} fragment hits at ${fmt.num('speed', r.values.vs)}, ${fmt.num('foot', v.Rf)} from the charge.`,
     rows: ({ values: x }, v) => list(
