@@ -196,3 +196,7 @@ test('other materials are allowed but limited to steel and aluminium', () => {
 test('fixed object input errors name the field', () => {
   assert.deepEqual(S().fixed({ ...ex17, i: NaN, L: 0 }).errors.map((e) => e.field), ['L', 'i']);
 });
+test('beyond the end of Figure 2-251 is flagged', () => {
+  const at = (i) => has(S().fixed({ ...ex17, i }), 'limit', /2-251/);
+  assert.deepEqual([at(1667), at(1667 * 9.1 / 0.6676)], [false, true]);
+});

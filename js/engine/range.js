@@ -1,7 +1,7 @@
 // Maximum range: UFC 3-340-02 Section 2-19, Figure 2-252 and Equations 2-70 to 2-73.
 (function (Frag) {
   'use strict';
-  const { checker, show, loglog, massOf, G_FT } = Frag.numeric;
+  const { checker, show, q, loglog, massOf, G_FT } = Frag.numeric;
 
   // Flight with drag, in dimensionless form. Lengths are multiples of M/(12 rho C_D A_D);
   // X is the horizontal axis of Figure 2-252, equal to the launch speed squared.
@@ -72,7 +72,7 @@
     }
     steps.push({ ref: 'Eq. 2-70 to 2-73', title: Y === null ? 'Maximum range from the equations of motion' : 'Check: maximum range from the equations of motion', formula: 'a_{x} = −C_{D}A_{D}ρ_{o}v^{2} cos α / 2M,  a_{y} = −g − C_{D}A_{D}ρ_{o}v^{2} sin α / 2M', sub: `solved step by step; farthest at a launch angle of ${show(Math.round((best.angle * 180) / Math.PI))}°`, result: `${show(Rcheck)} ft` });
     if (vo > ao) {
-      warnings.push({ level: 'limit', text: `The object starts faster than the speed of sound (${show(ao)} ft/s). The guide’s range method is only valid below that (2-19), so treat this range as a rough guide.` });
+      warnings.push({ level: 'limit', text: `The object starts faster than the speed of sound (${q('speed', ao)}). The guide’s range method is only valid below that (2-19), so treat this range as a rough guide.` });
     }
     const path = fly(X, best.angle, true).map(([x, y]) => [x / k, y / k]);
     return { ok: true, values: { M, X, Y, R, Rcheck, angle: (best.angle * 180) / Math.PI, path }, steps, warnings };

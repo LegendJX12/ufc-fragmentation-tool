@@ -1,7 +1,7 @@
 // Loose and fixed objects thrown by a blast (secondary fragments): UFC 3-340-02 Section 2-18.
 (function (Frag) {
   'use strict';
-  const { checker, show, loglog, massOf } = Frag.numeric;
+  const { checker, show, q, loglog, massOf } = Frag.numeric;
   const { PI, sqrt, log, exp, min } = Math;
   const TNT_DENSITY = 0.0588; // lb/in3, Table 2-5
 
@@ -25,7 +25,7 @@
     if (input.chargeShape === 'cylinder') { c.positive('Re'); c.positive('le'); } else if (input.Re !== null && input.Re !== undefined) c.positive('Re');
     if (c.errors.length) return null;
     const Re = input.Re ?? Math.cbrt((3 * input.W) / (4 * PI * TNT_DENSITY)) / 12;
-    if (input.R < Re) c.fail('R', `This is inside the charge, whose radius is ${show(Re)} ft. Measure from the centre of the charge to the surface of the object.`);
+    if (input.R < Re) c.fail('R', `This is inside the charge, whose radius is ${q('foot', Re)}. Measure from the centre of the charge to the surface of the object.`);
     return Re;
   }
 
@@ -36,7 +36,7 @@
       const volume = (input.chargeShape === 'cylinder' ? PI * Re ** 2 * input.le : (4 / 3) * PI * Re ** 3) * 1728;
       const density = input.W / volume;
       if (density > 0.12 || density < 0.02) {
-        warnings.push({ level: 'limit', text: `The charge weight and size do not fit together: they give ${show(density)} lb/in³, and solid TNT is ${TNT_DENSITY}. Check the charge weight and dimensions.` });
+        warnings.push({ level: 'limit', text: `The charge weight and size do not fit together: they give ${q('densityIn', density)}, and solid TNT is ${q('densityIn', TNT_DENSITY)}. Check the charge weight and dimensions.` });
       }
     }
   }
@@ -74,7 +74,7 @@
       steps.push({ ref, title: 'Scaled impulse', formula: `(i / βR_{eff}) [R_{e}/R_{t}]^{0.158} = ${formula}`, sub, result: `${show(term)} psi-ms/ft` });
       steps.push({ ref: sphere ? 'Eq. 2-61' : 'Eq. 2-64', title: 'Effective radius', formula: sphere ? 'R_{eff} = R_{e}' : 'R_{eff} = 0.909 [l_{e}/R_{e}]^{0.333} R_{e}', sub: sphere ? show(Re) : `0.909 × [${show(le)}/${show(Re)}]^{0.333} × ${show(Re)}`, result: `${show(Reff)} ft` });
       steps.push({ ref, title: 'Specific acquired impulse', formula: 'i = βR_{eff} [R_{t}/R_{e}]^{0.158} × scaled impulse', sub: `${show(beta)} × ${show(Reff)} × [${show(Rt)}/${show(Re)}]^{0.158} × ${show(term)}`, result: `${show(i)} psi-ms` });
-      return { regime: 'equation', n, i, iChart, steps, warnings };
+      return { regime: 'equation', n, i, iChart, scaled: term, steps, warnings };
     }
 
     const Z = R / Math.cbrt(W);
@@ -86,9 +86,9 @@
     return { regime: 'reflected', n, Z, i, steps, warnings };
   }
 
-  const impulseConflict = (unit, chart, used) => ({
+  const impulseConflict = (dim, chart, used) => ({
     level: 'conflict',
-    text: `The guide gives two values for this impulse. Its equations are about 25% higher than Figure 2-250, whose sphere and cylinder labels also appear to be swapped. This tool uses the equations: ${show(used)} ${unit}. Read from the figure, as Example 2A-15 does, it would be ${show(chart)} ${unit}.`,
+    text: `The guide gives two answers for the impulse close to a charge. Its equations are about 25% higher than Figure 2-250, whose sphere and cylinder labels also appear to be swapped. This tool uses the equations, which give ${q(dim, used)}. Read from the figure, as Example 2A-15 does, the answer would be ${q(dim, chart)}.`,
   });
 
   // Figure 2-248: object speed term for x (impulse axis) and y (pressure axis).
@@ -135,28 +135,28 @@
     if (values.n <= farLimit) {
       const near = closeImpulse({ ...flat, Re });
       if (near.i === null) {
-        c.fail('R', `Scaled distance ${show(near.Z)} ft/lb^{1/3} is outside Figure 2-7, which covers 0.132 to 100.`);
+        c.fail('R', `The scaled distance Z = ${show(near.Z)} is outside Figure 2-7, which covers Z from 0.132 to 100 (ft and lb).`);
         return c.result();
       }
       steps.push(...near.steps);
       massStep();
       const speed = (i) => (1000 * i * beta * A) / (12 * M);
-      Object.assign(values, { regime: near.regime, i: near.i, vo: speed(near.i) });
+      Object.assign(values, { regime: near.regime, i: near.i, scaled: near.scaled, Z: near.Z, vo: speed(near.i) });
       step('Eq. 2-59', 'Speed of the object', 'v_{o} = 1000iβA / 12M', `1000 × ${show(near.i)} × ${show(beta)} × ${show(A)} / (12 × ${show(M)})`, `${show(values.vo)} ft/s`);
       if (near.regime === 'equation') {
         values.iChart = near.iChart;
         values.voChart = speed(near.iChart);
-        warnings.push(impulseConflict('ft/s', values.voChart, values.vo));
+        warnings.push(impulseConflict('speed', values.voChart, values.vo));
         if (beta < 1) {
           values.voOnce = values.vo / beta;
-          warnings.push({ level: 'conflict', text: `The guide applies the shape factor β = ${show(beta)} twice, once in the impulse and again in Eq. 2-59, which lowers the speed. This tool follows the guide. With β applied once the speed would be ${show(values.voOnce)} ft/s; consider using that for design.` });
+          warnings.push({ level: 'conflict', text: `The guide applies the shape factor β = ${show(beta)} twice, once in the impulse and again in Eq. 2-59, which lowers the speed. This tool follows the guide. With β applied once the speed would be ${q('speed', values.voOnce)}; consider using that for design.` });
         }
       }
     } else {
       const Z = R / Math.cbrt(W);
       const [sp, si, sr] = ['pso', 'is', 'ir'].map((k) => loglog(Frag.charts.f2_7[k], Z));
       if (sp === null) {
-        c.fail('R', `Scaled distance ${show(Z)} ft/lb^{1/3} is outside Figure 2-7, which covers 0.132 to 100.`);
+        c.fail('R', `The scaled distance Z = ${show(Z)} is outside Figure 2-7, which covers Z from 0.132 to 100 (ft and lb).`);
         return c.result();
       }
       const root = Math.cbrt(W);
@@ -193,9 +193,9 @@
         Object.assign(values, { regime: 'far', vbar: read.v, vo });
         step('Figure 2-248', 'Read from the chart', '144Mv_{o}a_{o} / [10^{6}p_{o}A(KH + X)]', `at (${show(xAxis)}, ${show(yAxis)})`, show(read.v));
         step('Figure 2-248', 'Speed of the object', 'v_{o} = value × 10^{6}p_{o}A(KH + X) / 144Ma_{o}', `${show(read.v)} × 10⁶ × ${show(po)} × ${show(A)} × ${show(span)} / (144 × ${show(M)} × ${show(ao)})`, `${show(vo)} ft/s`);
-        warnings.push({ level: 'conflict', text: `The note on Figure 2-248 divides by the blast pressure P_{so}, but Example 2A-16 divides by air pressure p_{o}. This tool follows the example. The note’s version would give ${show(vo * yAxis)} ft/s, which can need more impulse than the blast delivers.` });
+        warnings.push({ level: 'conflict', text: `The note on Figure 2-248 divides by the blast pressure P_{so}, but Example 2A-16 divides by air pressure p_{o}. This tool follows the example. The note’s version would give ${q('speed', vo * yAxis)}, which can need more impulse than the blast delivers.` });
         if (read.beyond) warnings.push({ level: 'limit', text: 'This point is past the end of a printed curve in Figure 2-248, so the reading carries on the trend of the curves below it. The guide does the same in Example 2A-16. Allow about 15% on the speed.' });
-        if (vo > vCeiling) warnings.push({ level: 'limit', text: `Figure 2-248 gives more speed here than the full reflected impulse could (${show(vCeiling)} ft/s). It tends to read high for wide objects. This tool keeps the guide’s value, which is on the safe side.` });
+        if (vo > vCeiling) warnings.push({ level: 'limit', text: `Figure 2-248 gives more speed here than the full reflected impulse could (${q('speed', vCeiling)}). It tends to read high for wide objects. This tool keeps the guide’s value, which is on the safe side.` });
       }
     }
 
@@ -233,7 +233,7 @@
       chargeFacts(input, Re, steps, warnings);
       const near = closeImpulse({ ...input, Re, beta: section === 'round' ? PI / 4 : 1, Rt: b / 2 });
       if (near.i === null) {
-        c.fail('R', `Scaled distance ${show(near.Z)} ft/lb^{1/3} is outside Figure 2-7, which covers 0.132 to 100.`);
+        c.fail('R', `The scaled distance Z = ${show(near.Z)} is outside Figure 2-7, which covers Z from 0.132 to 100 (ft and lb).`);
         return c.result();
       }
       steps.push(...near.steps);
@@ -260,9 +260,10 @@
 
     if (values.iChart) {
       values.voChart = speedAt(values.iChart);
-      warnings.push(impulseConflict('psi-ms', values.iChart, i));
-      warnings.push({ level: 'note', text: values.voChart > 0 ? `With the impulse from the figure, the speed would be ${show(values.voChart)} ft/s. Near the break-away point a small change in impulse changes the speed a lot.` : 'With the impulse from the figure, the object would stay attached. Near the break-away point a small change in impulse changes the speed a lot.' });
+      warnings.push(impulseConflict('impulse', values.iChart, i));
+      warnings.push({ level: 'note', text: values.voChart > 0 ? `With the impulse from the figure, the speed would be ${q('speed', values.voChart)}. Near the break-away point a small change in impulse changes the speed a lot.` : 'With the impulse from the figure, the object would stay attached. Near the break-away point a small change in impulse changes the speed a lot.' });
     }
+    if (term > 9) warnings.push({ level: 'limit', text: `Figure 2-251 stops at a break-away term of 9 and this is ${show(term)}. Eq. 2-66 is used past the range the guide plots.` });
     warnings.push({ level: 'note', text: 'The constants come from tests on steel or aluminium members only (2-18.3).' });
     return { ok: true, values, steps, warnings };
   }

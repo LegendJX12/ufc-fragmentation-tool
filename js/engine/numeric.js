@@ -60,6 +60,9 @@
     return Number(x.toPrecision(4)).toLocaleString('en-US', { maximumFractionDigits: 8 });
   }
 
+  // A quantity inside a message. The page fills it in with the person's units (see units.js).
+  const q = (dim, x) => `[[${dim}:${x}]]`;
+
   const G_FT = 32.2; // ft/s2, the guide's value
-  Frag.numeric = { loglog, parseNumber, checker, show, G_FT, massOf: (lb) => lb / (G_FT * 12e-6) };
+  Frag.numeric = { loglog, parseNumber, checker, show, q, G_FT, massOf: (lb) => lb / (G_FT * 12e-6) };
 })(globalThis.Frag = globalThis.Frag || {});

@@ -52,7 +52,7 @@ test('steel-cored cylinder uses a = d_co / 1.6 d_i', () => {
 test('a very heavy core reports the reduced speed but keeps the higher one', () => {
   const o = { shape: 'cored', gurney: 1000, weightMode: 'weights', Wact: 1, Wc: 1, Wco: 12, di: 6, tc: 0.25, dCore: 3, fragMode: 'own', ownWf: 1, Rf: 30 };
   const r = calc(o);
-  assert.ok(r.warnings.some((w) => /core/i.test(w.text) && w.text.includes(F.numeric.show(r.values.vo * Math.sqrt(1 - 0.02 * 12 / 1.2)))));
+  assert.ok(r.warnings.some((w) => /core/i.test(w.text) && F.units.fill(w.text, 'us').includes(F.numeric.show(r.values.vo * Math.sqrt(1 - 0.02 * 12 / 1.2)))));
 });
 test('unequal sandwich plates conserve energy and momentum', () => {
   const o = { shape: 'sandwich', gurney: 1000, weightMode: 'weights', Wact: 10 / 1.2, Wc1: 2, Wc2: 8, fragMode: 'own', ownWf: 1, Rf: 30 };

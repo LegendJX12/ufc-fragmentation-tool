@@ -1,7 +1,7 @@
 // Casing (primary) fragments: UFC 3-340-02 Section 2-17. All values in the guide's US units.
 (function (Frag) {
   'use strict';
-  const { checker, show } = Frag.numeric;
+  const { checker, show, q } = Frag.numeric;
   const { PI, sqrt, exp, log, max } = Math;
 
   const MASS_METHOD = ['cylinder', 'cored', 'hollow']; // Section 2-17.3 only covers cylindrical casings
@@ -122,7 +122,7 @@
         step('Table 2-6', 'Ratio of plate speeds', 'g = (W_{c1} + W/2) / (W_{c2} + W/2)', `(${show(light)} + ${show(W / 2)}) / (${show(heavy)} + ${show(W / 2)})`, show(g));
         step('Table 2-6, corrected', 'Initial speed of the lighter plate', 'v_{o} = √(2E′) [ W / (W_{c1} + W_{c2}g^{2} + (W/3)(1 − g + g^{2})) ]^{1/2}',
           `${show(gurney)} × [ ${show(W)} / (${show(light)} + ${show(heavy)} × ${show(g)}² + ${show(gas)}) ]^{1/2}`, `${show(values.vo)} ft/s`);
-        warn('conflict', `Table 2-6 prints W_{c2}g where energy balance needs W_{c2}g^{2}. As printed, the lighter plate would leave at ${show(printed)} ft/s. This tool uses the corrected form because the speed is higher.`);
+        warn('conflict', `Table 2-6 prints W_{c2}g where energy balance needs W_{c2}g^{2}. As printed, the lighter plate would leave at ${q('speed', printed)}. This tool uses the corrected form because the speed is higher.`);
       }
     } else {
       const kind = shape === 'hollow' ? 'cylinder' : shape;
@@ -141,7 +141,7 @@
         if (Wco > 3 * W) {
           const k = 1 - (0.02 * Wco) / W;
           warn('note', k > 0
-            ? `The steel core is ${show(Wco / W)} times heavier than the charge. Table 2-6 allows the speed to be reduced to ${show(values.vo * sqrt(k))} ft/s. This tool keeps the higher speed.`
+            ? `The steel core is ${show(Wco / W)} times heavier than the charge. Table 2-6 allows the speed to be reduced to ${q('speed', values.vo * sqrt(k))}. This tool keeps the higher speed.`
             : 'The steel core is so heavy that the reduction factor in Table 2-6 no longer works. This tool keeps the unreduced speed.');
         }
       }
@@ -190,7 +190,7 @@
     const ratio = exp((-0.004 * input.Rf) / Wf ** (1 / 3));
     values.vs = values.vo * ratio;
     step('Eq. 2-48', 'Speed on impact', 'v_{s} = v_{o} e^{−0.004R_{f}/W_{f}^{1/3}}', `${show(values.vo)} × e^{−0.004 × ${show(input.Rf)} / ${show(Wf)}^{1/3}}`, `${show(values.vs)} ft/s`);
-    if (input.Rf <= 20) warn('note', 'Within 20 ft the guide allows the loss of speed to be ignored (2-17.4), so you can use the initial speed.');
+    if (input.Rf <= 20) warn('note', `Within ${q('foot', 20)} the guide allows the loss of speed to be ignored (2-17.4), so you can use the initial speed.`);
 
     // Fragment size
     const lb = Wf / 16;
