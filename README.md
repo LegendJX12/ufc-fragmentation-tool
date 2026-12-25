@@ -15,21 +15,19 @@ A web page that works out fragment weight, speed and range by Chapter 2 of UFC 3
 
 It does not cover fragments going into or through walls (Chapters 4 and 5) or blast loads on structures.
 
-## Open it on your computer
+## Open it online
+
+Go to **https://legendjx12.github.io/ufc-fragmentation-tool/**. It works on a computer or a phone.
+
+The page updates itself a few minutes after each change to the `main` branch.
+
+## Use it without internet
 
 You do not need to install anything.
 
 1. On this GitHub page, click the green **Code** button, then **Download ZIP**.
 2. Open your Downloads folder and unzip the file. On Windows, right-click it and choose **Extract All**.
 3. Open the unzipped folder and double-click **index.html**. The calculator opens in your browser and works without internet.
-
-## Put it online with a free link
-
-This works if the repository is public.
-
-1. On this GitHub page, click **Settings**, then **Pages** in the left-hand list.
-2. Under **Branch**, choose **main**, leave the folder as **/ (root)**, and click **Save**.
-3. Wait about a minute and reload the page. Your link appears at the top.
 
 ## Use it
 
